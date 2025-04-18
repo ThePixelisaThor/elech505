@@ -1,0 +1,194 @@
+package chipyard.example
+
+import sys.process._
+
+import chisel3._
+import chisel3.util._
+import chisel3.experimental.{IntParam, BaseModule}
+import freechips.rocketchip.amba.axi4._
+import freechips.rocketchip.prci._
+import freechips.rocketchip.subsystem.{BaseSubsystem, PBUS}
+import org.chipsalliance.cde.config.{Parameters, Field, Config}
+import freechips.rocketchip.diplomacy._
+import freechips.rocketchip.regmapper.{HasRegMap, RegField}
+import freechips.rocketchip.tilelink._
+import freechips.rocketchip.util.UIntIsOneOf
+
+// DOC include start: Inc params
+case class IncParams(
+  address: BigInt = 0x5000,
+  width: Int = 32,
+  useHLS: Boolean = false)
+// DOC include end: Inc params
+
+// DOC include start: Inc key
+case object IncKey extends Field[Option[IncParams]](None)
+// DOC include end: Inc key
+
+class IncIO(val w: Int) extends Bundle {
+  val clock = Input(Clock())
+  val reset = Input(Bool())
+  val input_ready = Output(Bool())
+  val input_valid = Input(Bool())
+  val x = Input(UInt(w.W))
+  val output_ready = Input(Bool())
+  val output_valid = Output(Bool())
+  val inc = Output(UInt(w.W))
+  val busy = Output(Bool())
+}
+
+class HLSIncAccelIO(val w: Int) extends Bundle {
+  val ap_clk = Input(Clock())
+  val ap_rst = Input(Reset())
+  val ap_start = Input(Bool())
+  val ap_done = Output(Bool())
+  val ap_idle = Output(Bool())
+  val ap_ready = Output(Bool())
+  val x = Input(UInt(w.W))
+  val ap_return = Output(UInt(w.W))
+}
+
+class IncTopIO extends Bundle {
+  val inc_busy = Output(Bool())
+}
+
+trait HasIncTopIO {
+  def io: IncTopIO
+}
+
+// DOC include start: Inc blackbox
+class IncMMIOBlackBox(val w: Int) extends BlackBox(Map("WIDTH" -> IntParam(w))) with HasBlackBoxResource {
+  val io = IO(new IncIO(w))
+  addResource("/vsrc/IncMMIOBlackBox.v")
+}
+// DOC include end: Inc blackbox
+
+// DOC include start: Inc chisel
+class IncMMIOChiselModule(val w: Int) extends Module {
+  val io = IO(new IncIO(w))
+  val s_idle :: s_run :: s_done :: Nil = Enum(3)
+
+  val state = RegInit(s_idle)
+  val tmp   = Reg(UInt(w.W))
+  val inc   = Reg(UInt(w.W))
+
+  io.input_ready := state === s_idle
+  io.output_valid := state === s_done
+  io.inc := inc
+
+  when (state === s_idle && io.input_valid) {
+    state := s_run
+  } .elsewhen (state === s_run) {
+    inc := io.x + 1.U
+    state := s_done
+  } .elsewhen (state === s_done && io.output_ready) {
+    state := s_idle
+  }
+
+  io.busy := state =/= s_idle
+}
+// DOC include end: Inc chisel
+
+// DOC include start: HLS blackbox
+class HLSIncAccelBlackBox(val w: Int) extends BlackBox with HasBlackBoxPath {
+  val io = IO(new HLSIncAccelIO(w))
+
+  val chipyardDir = System.getProperty("user.dir")
+  val hlsDir = s"$chipyardDir/generators/chipyard"
+  
+  // Run HLS command
+  val make = s"make -C ${hlsDir}/src/main/resources/hls default"
+  require (make.! == 0, "Failed to run HLS")
+
+  // Add each vlog file
+  addPath(s"$hlsDir/src/main/resources/vsrc/HLSIncAccelBlackBox.v")
+  addPath(s"$hlsDir/src/main/resources/vsrc/HLSIncAccelBlackBox_flow_control_loop_pipe.v")
+}
+// DOC include end: HLS blackbox
+
+
+class HLSIncAccel(params: IncParams, beatBytes: Int)(implicit p: Parameters) extends ClockSinkDomain(ClockSinkParameters())(p) {
+  val device = new SimpleDevice("hlsIncaccel", Seq("ucbbar,hlsIncaccel")) 
+  val node = TLRegisterNode(Seq(AddressSet(params.address, 4096-1)), device, "reg/control", beatBytes=beatBytes)
+
+  override lazy val module = new HLSIncAccelImpl
+  class HLSIncAccelImpl extends Impl with HasIncTopIO {
+    val io = IO(new IncTopIO)
+    withClockAndReset(clock, reset) {
+      val x = Reg(UInt(params.width.W))
+      val inc = Wire(new DecoupledIO(UInt(params.width.W)))
+      val inc_reg = Reg(UInt(params.width.W))
+      val status = Wire(UInt(2.W))
+
+      val impl = Module(new HLSIncAccelBlackBox(params.width))
+
+      impl.io.ap_clk := clock
+      impl.io.ap_rst := reset
+
+      val s_idle :: s_busy :: Nil = Enum(2)
+      val state = RegInit(s_idle)
+      val result_valid = RegInit(false.B)
+      when (state === s_idle) { 
+        state := s_busy
+        result_valid := false.B
+      } .elsewhen (state === s_busy && impl.io.ap_done) {
+        state := s_idle
+        result_valid := true.B
+        inc_reg := impl.io.ap_return
+      }
+
+      impl.io.ap_start := state === s_busy
+
+      inc.valid := result_valid
+      status := Cat(impl.io.ap_idle, result_valid)
+      
+      impl.io.x := x
+      inc.bits := inc_reg
+
+      io.inc_busy := !impl.io.ap_idle
+
+      node.regmap(
+        0x00 -> Seq(
+          RegField.r(2, status)), // a read-only register capturing current status
+        0x04 -> Seq(
+          RegField.w(params.width, x)), // a plain, write-only register
+        0x08 -> Seq(
+          RegField.r(params.width, inc))) // read-only, Inc.ready is set on read
+    }
+  }
+}
+
+// DOC include start: inc lazy trait
+trait CanHavePeripheryInc { this: BaseSubsystem =>
+  private val portName = "inc"
+
+  private val pbus = locateTLBusWrapper(PBUS)
+
+  // Only build if we are using the TL (nonAXI4) version
+  val inc_busy = p(IncKey) match {
+    case Some(params) => {
+      val inc = LazyModule(new HLSIncAccel(params, pbus.beatBytes)(p))
+      inc.clockNode := pbus.fixedClockNode
+      pbus.coupleTo(portName) { inc.node := TLFragmenter(pbus.beatBytes, pbus.blockBytes) := _ }
+
+      val inc_busy = InModuleBody {
+        val busy = IO(Output(Bool())).suggestName("inc_busy")
+        busy := inc.module.io.inc_busy
+        busy
+      }
+      Some(inc_busy)
+    }
+    case None => None
+  }
+}
+// DOC include end: inc lazy trait
+
+// DOC include start: Inc config fragment
+class WithInc(useHLS: Boolean = false) extends Config((site, here, up) => {
+  case IncKey => {
+    // useHLS cannot be used with useAXI4 and useBlackBox
+    assert(!useHLS) 
+    Some(IncParams(useHLS = useHLS))
+  }
+})
+// DOC include end: Inc config fragment
