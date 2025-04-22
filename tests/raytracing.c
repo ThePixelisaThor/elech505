@@ -1,6 +1,6 @@
 // chipyard-start
 // in tests : cmake --build ./build --target all
-// make run-binary-debug CONFIG=MyCustomHeteroConfig BINARY=../../tests/build/raytracing.riscv LOADMEM=1
+// in sims/verilator : make run-binary-debug CONFIG=MyCustomHeteroConfig BINARY=../../tests/build/raytracing.riscv LOADMEM=1
 
 #include <riscv-pk/encoding.h>
 #include <stdio.h>

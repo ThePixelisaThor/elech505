@@ -357,6 +357,8 @@ endif
 		$* \
 		$(BINARY_ARGS) \
 		</dev/null 2> >(spike-dasm > $(call get_sim_out_name,$*).out) | tee $(call get_sim_out_name,$*).log)
+	vcd2fst $(call get_sim_out_name,$*).vcd $(call get_sim_out_name,$*).fst
+	rm $(call get_sim_out_name,$*).vcd
 
 %.run.debug.bg: %.check-exists $(SIM_DEBUG_PREREQ) | $(output_dir)
 	if [ "$*" != "none" ]; then riscv64-unknown-elf-objdump -D -S $* > $(call get_sim_out_name,$*).dump ; fi
