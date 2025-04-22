@@ -53,12 +53,16 @@ class RayAABBMMIOChiselModule(val fixed_width: Int, val binaryPoint: Int) extend
   // combinatorial module
   val io = IO(new RayAABBIO(fixed_width, binaryPoint))
 
+  val originX = io.origin.x.raw
+  val originY = io.origin.y.raw
+  val originZ = io.origin.z.raw
+
   val one = Wire(new FixedPoint(fixed_width, binaryPoint))
     one.raw := toSigned(1)
-    
+
     val zero = Wire(new FixedPoint(fixed_width, binaryPoint))
     zero.raw := toSigned(0)
-    
+
     val epsilon = Wire(new FixedPoint(fixed_width, binaryPoint))
     epsilon.raw := toSigned(0.0001)
 
@@ -131,27 +135,27 @@ class RayAABBTL(params: RayAABBParams, beatBytes: Int)(implicit p: Parameters) e
       impl_io.min.y.raw := minY.asSInt
       impl_io.min.z.raw := minZ.asSInt
 
-      impl_io.max.x.raw := minX.asSInt
-      impl_io.max.y.raw := minY.asSInt
-      impl_io.max.z.raw := minZ.asSInt
+      impl_io.max.x.raw := maxX.asSInt
+      impl_io.max.y.raw := maxY.asSInt
+      impl_io.max.z.raw := maxZ.asSInt
 
       io.RayAABB_busy := impl_io.busy
       hit := impl_io.hit
 
       node.regmap(
         0x00 -> Seq(RegField.w(params.width, originX)),
-        0x04 -> Seq(RegField.w(params.width, originY)),
-        0x08 -> Seq(RegField.w(params.width, originZ)),
-        0x0C -> Seq(RegField.w(params.width, dirX)),
-        0x10 -> Seq(RegField.w(params.width, dirY)),
-        0x14 -> Seq(RegField.w(params.width, dirZ)),
-        0x18 -> Seq(RegField.w(params.width, minX)),
-        0x1C -> Seq(RegField.w(params.width, minY)),
-        0x20 -> Seq(RegField.w(params.width, minZ)),
-        0x24 -> Seq(RegField.w(params.width, maxX)),
-        0x28 -> Seq(RegField.w(params.width, maxY)),
-        0x2C -> Seq(RegField.w(params.width, maxZ)),
-        0x30 -> Seq(RegField.r(1, hit)))
+        0x08 -> Seq(RegField.w(params.width, originY)),
+        0x10 -> Seq(RegField.w(params.width, originZ)),
+        0x18 -> Seq(RegField.w(params.width, dirX)),
+        0x20 -> Seq(RegField.w(params.width, dirY)),
+        0x28 -> Seq(RegField.w(params.width, dirZ)),
+        0x30 -> Seq(RegField.w(params.width, minX)),
+        0x38 -> Seq(RegField.w(params.width, minY)),
+        0x40 -> Seq(RegField.w(params.width, minZ)),
+        0x48 -> Seq(RegField.w(params.width, maxX)),
+        0x50 -> Seq(RegField.w(params.width, maxY)),
+        0x58 -> Seq(RegField.w(params.width, maxZ)),
+        0x60 -> Seq(RegField.r(1, hit)))
       }
   }
 }
@@ -162,17 +166,22 @@ trait CanHavePeripheryRayAABB { this: BaseSubsystem =>
 
   private val pbus = locateTLBusWrapper(PBUS)
 
-  val params = p(RayAABBKey).get // unsafe but osef
+  val RayAABB_busy = p(RayAABBKey) match {
+    case Some(params) => {
+      val RayAABB = LazyModule(new RayAABBTL(params, pbus.beatBytes)(p))
+        RayAABB.clockNode := pbus.fixedClockNode
+        pbus.coupleTo(portName) { RayAABB.node := TLFragmenter(pbus.beatBytes, pbus.blockBytes) := _ }
 
-  val RayAABB = LazyModule(new RayAABBTL(params, pbus.beatBytes)(p))
-  RayAABB.clockNode := pbus.fixedClockNode
-  pbus.coupleTo(portName) { RayAABB.node := TLFragmenter(pbus.beatBytes, pbus.blockBytes) := _ }
-
-  val RayAABB_busy = InModuleBody {
-    val busy = IO(Output(Bool())).suggestName("RayAABB_busy")
-    busy := RayAABB.module.io.RayAABB_busy
-    busy
+      val RayAABB_busy = InModuleBody {
+        val busy = IO(Output(Bool())).suggestName("RayAABB_busy")
+        busy := RayAABB.module.io.RayAABB_busy
+        busy
+      }
+      Some(RayAABB_busy)
+    }
+    case None => None
   }
+
 }
 // DOC include end: RayAABB lazy trait
 

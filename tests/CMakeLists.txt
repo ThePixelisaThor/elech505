@@ -86,6 +86,7 @@ add_executable(hello hello.c)
 add_executable(mt-hello mt-hello.c)
 add_executable(symmetric symmetric.c)
 add_executable(raytracing raytracing.c)
+add_executable(RayAABB RayAABB.c)
 
 #################################
 # Disassembly
@@ -125,6 +126,7 @@ add_dump_target(hello)
 add_dump_target(mt-hello)
 add_dump_target(symmetric)
 add_dump_target(raytracing)
+add_dump_target(RayAABB)
 
 
 # Add custom command to generate spiflash.img from spiflash.py
