@@ -46,6 +46,7 @@ class DigitalTop(implicit p: Parameters) extends ChipyardSystem
   with rerocc.CanHaveReRoCCTiles // Support tiles that instantiate rerocc-attached accelerators
 
   with chipyard.example.CanHavePeripheryRayAABB
+  with chipyard.example.CanHavePeripheryRayTriangle
 {
   override lazy val module = new DigitalTopModule(this)
 }

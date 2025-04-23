@@ -53,10 +53,6 @@ class RayAABBMMIOChiselModule(val fixed_width: Int, val binaryPoint: Int) extend
   // combinatorial module
   val io = IO(new RayAABBIO(fixed_width, binaryPoint))
 
-  val originX = io.origin.x.raw
-  val originY = io.origin.y.raw
-  val originZ = io.origin.z.raw
-
   val one = Wire(new FixedPoint(fixed_width, binaryPoint))
     one.raw := toSigned(1)
 

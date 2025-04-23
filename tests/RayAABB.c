@@ -36,10 +36,6 @@ int main(void)
     reg_write64(MAXY, 1 << 18);
     reg_write64(MAXZ, 1 << 18);
 
-    for (int i = 0; i < 100; i++) {
-        if (i%10 == 0) printf("%d/100\n", i);
-    }
-
     uint8_t hit = reg_read8(HIT);
     printf("hit : %d\n", hit);
     if (hit) {
