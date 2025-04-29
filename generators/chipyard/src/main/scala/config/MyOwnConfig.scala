@@ -3,8 +3,11 @@ package chipyard
 import org.chipsalliance.cde.config.{Config}
 
 class MyCustomHeteroConfig extends Config(
-  new chipyard.example.WithRayAABB() ++
-  new chipyard.example.WithRayTriangle() ++
+  new chipyard.example.WithBroadcaster(0x6000) ++
+  new chipyard.example.WithRayAABB(0x4100) ++
+  new chipyard.example.WithRayAABB(0x4000) ++
+  new chipyard.example.WithRayTriangle(0x5100) ++
+  new chipyard.example.WithRayTriangle(0x5000) ++
   new freechips.rocketchip.rocket.WithNHugeCores(2) ++
   new boom.v3.common.WithNLargeBooms(1) ++
   new chipyard.config.WithSystemBusWidth(64) ++

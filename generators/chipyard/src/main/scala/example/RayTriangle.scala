@@ -18,7 +18,7 @@ import chipyard.example.RaytracingUtilities._
 
 // DOC include start: RayTriangle params
 case class RayTriangleParams(
-  address: BigInt = 0x5000,
+  address: BigInt, //  0x5000
   width: Int = 64,
   binaryPoint: Int = 18)
 // DOC include end: RayTriangle params
@@ -92,7 +92,7 @@ val ONE = Wire(new FixedPoint(w, bp))
 // DOC include start: RayTriangle router
 class RayTriangleTL(params: RayTriangleParams, beatBytes: Int)(implicit p: Parameters) extends ClockSinkDomain(ClockSinkParameters())(p) {
   val device = new SimpleDevice("RayTriangle", Seq("ucbbar,RayTriangle")) 
-  val node = TLRegisterNode(Seq(AddressSet(params.address, 4096-1)), device, "reg/control", beatBytes=beatBytes)
+  val node = TLRegisterNode(Seq(AddressSet(params.address, 0x0FF)), device, "reg/control", beatBytes=beatBytes)
 
   override lazy val module = new RayTriangleImpl
   class RayTriangleImpl extends Impl with HasRayTriangleTopIO {
@@ -199,9 +199,9 @@ trait CanHavePeripheryRayTriangle { this: BaseSubsystem =>
 // DOC include end: RayTriangle lazy trait
 
 // DOC include start: RayTriangle config fragment
-class WithRayTriangle() extends Config((site, here, up) => {
+class WithRayTriangle(address_in: BigInt) extends Config((site, here, up) => {
   case RayTriangleKey => {
-    Some(RayTriangleParams())
+    Some(RayTriangleParams(address = address_in))
   }
 })
 // DOC include end: RayTriangle config fragment

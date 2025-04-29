@@ -88,6 +88,10 @@ add_executable(symmetric symmetric.c)
 add_executable(raytracing raytracing.c)
 add_executable(RayAABB RayAABB.c)
 add_executable(RayIntersect RayIntersect.c)
+add_executable(raytracingFP raytracingFP.c)
+add_executable(raytracingAccel raytracingAccel.c)
+add_executable(AccelTests AccelTests.c)
+add_executable(BroadcasterTest BroadcasterTest.c)
 
 #################################
 # Disassembly
@@ -129,6 +133,10 @@ add_dump_target(symmetric)
 add_dump_target(raytracing)
 add_dump_target(RayAABB)
 add_dump_target(RayIntersect)
+add_dump_target(raytracingFP)
+add_dump_target(raytracingAccel)
+add_dump_target(AccelTests)
+add_dump_target(BroadcasterTest)
 
 
 # Add custom command to generate spiflash.img from spiflash.py

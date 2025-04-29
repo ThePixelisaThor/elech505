@@ -18,7 +18,7 @@ import chipyard.example.RaytracingUtilities._
 
 // DOC include start: RayAABB params
 case class RayAABBParams(
-  address: BigInt = 0x4000,
+  address: BigInt, // 0x4000
   width: Int = 64,
   binaryPoint: Int = 18)
 // DOC include end: RayAABB params
@@ -89,7 +89,7 @@ class RayAABBMMIOChiselModule(val fixed_width: Int, val binaryPoint: Int) extend
 // DOC include start: RayAABB router
 class RayAABBTL(params: RayAABBParams, beatBytes: Int)(implicit p: Parameters) extends ClockSinkDomain(ClockSinkParameters())(p) {
   val device = new SimpleDevice("RayAABB", Seq("ucbbar,RayAABB")) 
-  val node = TLRegisterNode(Seq(AddressSet(params.address, 4096-1)), device, "reg/control", beatBytes=beatBytes)
+  val node = TLRegisterNode(Seq(AddressSet(params.address, 0x0FF)), device, "reg/control", beatBytes=beatBytes)
 
   override lazy val module = new RayAABBImpl
   class RayAABBImpl extends Impl with HasRayAABBTopIO {
@@ -182,9 +182,9 @@ trait CanHavePeripheryRayAABB { this: BaseSubsystem =>
 // DOC include end: RayAABB lazy trait
 
 // DOC include start: RayAABB config fragment
-class WithRayAABB() extends Config((site, here, up) => {
+class WithRayAABB(address_in: BigInt) extends Config((site, here, up) => {
   case RayAABBKey => {
-    Some(RayAABBParams())
+    Some(RayAABBParams(address = address_in))
   }
 })
 // DOC include end: RayAABB config fragment

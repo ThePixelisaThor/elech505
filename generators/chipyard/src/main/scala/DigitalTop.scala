@@ -47,6 +47,7 @@ class DigitalTop(implicit p: Parameters) extends ChipyardSystem
 
   with chipyard.example.CanHavePeripheryRayAABB
   with chipyard.example.CanHavePeripheryRayTriangle
+  with chipyard.example.CanHavePeripheryBroadcaster
 {
   override lazy val module = new DigitalTopModule(this)
 }
