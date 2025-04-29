@@ -92,6 +92,7 @@ add_executable(raytracingFP raytracingFP.c)
 add_executable(raytracingAccel raytracingAccel.c)
 add_executable(AccelTests AccelTests.c)
 add_executable(BroadcasterTest BroadcasterTest.c)
+add_executable(raytracingMulti raytracingMulti.c)
 
 #################################
 # Disassembly
@@ -137,6 +138,7 @@ add_dump_target(raytracingFP)
 add_dump_target(raytracingAccel)
 add_dump_target(AccelTests)
 add_dump_target(BroadcasterTest)
+add_dump_target(raytracingMulti)
 
 
 # Add custom command to generate spiflash.img from spiflash.py

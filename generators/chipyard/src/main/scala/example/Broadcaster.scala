@@ -43,15 +43,15 @@ class BroadcasterIO(val fixed_width: Int, val binaryPoint: Int, val numOutputs: 
     val input_done = Input(Bool())
 
     val out = Vec(numOutputs, new Bundle {
-        val triangleV0X = Decoupled(UInt(64.W))
-        val triangleV0Y = Decoupled(UInt(64.W))
-        val triangleV0Z = Decoupled(UInt(64.W))
-        val triangleV1X = Decoupled(UInt(64.W))
-        val triangleV1Y = Decoupled(UInt(64.W))
-        val triangleV1Z = Decoupled(UInt(64.W))
-        val triangleV2X = Decoupled(UInt(64.W))
-        val triangleV2Y = Decoupled(UInt(64.W))
-        val triangleV2Z = Decoupled(UInt(64.W))
+        val triangleV0X = Decoupled(UInt(fixed_width.W))
+        val triangleV0Y = Decoupled(UInt(fixed_width.W))
+        val triangleV0Z = Decoupled(UInt(fixed_width.W))
+        val triangleV1X = Decoupled(UInt(fixed_width.W))
+        val triangleV1Y = Decoupled(UInt(fixed_width.W))
+        val triangleV1Z = Decoupled(UInt(fixed_width.W))
+        val triangleV2X = Decoupled(UInt(fixed_width.W))
+        val triangleV2Y = Decoupled(UInt(fixed_width.W))
+        val triangleV2Z = Decoupled(UInt(fixed_width.W))
 
         val input_done        = Output(Bool())
     })
@@ -118,7 +118,7 @@ class BroadcasterMMIOChiselModule(val fixed_width: Int, val binaryPoint: Int, va
 // DOC include start: Broadcaster router
 class BroadcasterTL(params: BroadcasterParams, beatBytes: Int)(implicit p: Parameters) extends ClockSinkDomain(ClockSinkParameters())(p) {
   val device = new SimpleDevice("Broadcaster", Seq("ucbbar,Broadcaster")) 
-  val node = TLRegisterNode(Seq(AddressSet(params.address, 4096-1)), device, "reg/control", beatBytes=beatBytes)
+  val node = TLRegisterNode(Seq(AddressSet(params.address, 0x7FF)), device, "reg/control", beatBytes=beatBytes)
 
   override lazy val module = new BroadcasterImpl
   class BroadcasterImpl extends Impl with HasBroadcasterTopIO {
@@ -150,6 +150,7 @@ class BroadcasterTL(params: BroadcasterParams, beatBytes: Int)(implicit p: Param
         val q_triangleV2Zs = Seq.fill(params.numOutputs)(Module(new Queue(UInt(params.width.W), 64)))
 
         val input_dones = Seq.fill(params.numOutputs)(Reg(Bool()))
+        val output_valids = Seq.fill(params.numOutputs)(Reg(Bool()))
 
       val impl = Module(new BroadcasterMMIOChiselModule(params.width, params.binaryPoint, params.numOutputs))
       val impl_io = impl.io
@@ -177,6 +178,7 @@ class BroadcasterTL(params: BroadcasterParams, beatBytes: Int)(implicit p: Param
             impl_io.out(i).triangleV2Y <> q_triangleV2Ys(i).io.enq
             impl_io.out(i).triangleV2Z <> q_triangleV2Zs(i).io.enq
             input_dones(i) := input_done
+            output_valids(i) := q_triangleV0Xs(i).io.deq.valid && q_triangleV0Ys(i).io.deq.valid && q_triangleV0Zs(i).io.deq.valid && q_triangleV1Xs(i).io.deq.valid && q_triangleV1Ys(i).io.deq.valid && q_triangleV1Zs(i).io.deq.valid && q_triangleV2Xs(i).io.deq.valid && q_triangleV2Ys(i).io.deq.valid && q_triangleV2Zs(i).io.deq.valid
         }
 
       impl_io.clock := clock
@@ -194,12 +196,11 @@ class BroadcasterTL(params: BroadcasterParams, beatBytes: Int)(implicit p: Param
         0x30 -> Seq(RegField.w(64, q_triangleV2X.io.enq)),
         0x38 -> Seq(RegField.w(64, q_triangleV2Y.io.enq)),
         0x40 -> Seq(RegField.w(64, q_triangleV2Z.io.enq)),
-
-        //0x48 -> Seq(RegField.w(1, input_done))
+        0x48 -> Seq(RegField.w(1, input_done))
         )
 
         val outputRegMap = (0 until params.numOutputs).flatMap { i =>
-        val base = 0x50 + i * 0x50
+        val base = 0x50 + i * 0x58
         Seq(
             base + 0x00 -> Seq(RegField.r(64, q_triangleV0Xs(i).io.deq)),
             base + 0x08 -> Seq(RegField.r(64, q_triangleV0Ys(i).io.deq)),
@@ -210,7 +211,8 @@ class BroadcasterTL(params: BroadcasterParams, beatBytes: Int)(implicit p: Param
             base + 0x30 -> Seq(RegField.r(64, q_triangleV2Xs(i).io.deq)),
             base + 0x38 -> Seq(RegField.r(64, q_triangleV2Ys(i).io.deq)),
             base + 0x40 -> Seq(RegField.r(64, q_triangleV2Zs(i).io.deq)),
-            //base + 0x48 -> Seq(RegField.r(8, queues_out(i).input_done))
+            base + 0x48 -> Seq(RegField.r(1, input_dones(i))),
+            base + 0x50 -> Seq(RegField.r(1, output_valids(i)))
         )
         }
 
