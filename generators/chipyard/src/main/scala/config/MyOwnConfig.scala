@@ -5,8 +5,10 @@ import org.chipsalliance.cde.config.{Config}
 class MyCustomHeteroConfig extends Config(
   new chipyard.example.WithFrameBuffer(0x7000) ++
   new chipyard.example.WithBroadcaster(0x6000) ++
-  new chipyard.example.WithRayAABB(0x4100) ++
-  new chipyard.example.WithRayAABB(0x4000) ++
+  new chipyard.example.WithRayAABBs(Seq(
+    chipyard.example.RayAABBsParams(address = 0x4000),
+    chipyard.example.RayAABBsParams(address = 0x4100)
+  )) ++
   new chipyard.example.WithRayTriangle(0x5100) ++
   new chipyard.example.WithRayTriangle(0x5000) ++
   new freechips.rocketchip.rocket.WithNHugeCores(2) ++
