@@ -31,7 +31,7 @@
 #define B_T_V2Y_OUT 0x6088 
 #define B_T_V2Z_OUT 0x6090 
 #define B_T_DONE_OUT 0x6098
-#define B_T_VALID_ALL 0x6100
+#define B_T_VALID_ALL 0x60A0
 
 // RayAABB
 
@@ -78,7 +78,6 @@
 #define DIRZ_INTERSECT 0x5028
 
 static size_t n_cores = 3;
-size_t mhartid = 0;
 
 #define WIDTH 4
 #define HEIGHT 4
@@ -362,7 +361,7 @@ BVHNode* build_bvh(Triangle* triangles, int total_triangle_count, int depth) {
 }
 
 int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node, 
-                 fixed* hit_t, Vec3* hit_point, Vec3* hit_normal, Triangle* hit_triangle) {
+                 fixed* hit_t, Vec3* hit_point, Vec3* hit_normal, Triangle* hit_triangle, size_t rtcoreid) {
 
     fixed min_dist = TO_FIXED(100000);
 
@@ -377,23 +376,23 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
 
         // RayAABB start
 
-        reg_write64(ORIGINX_AABB + mhartid * 0x100, origin.x);
-        reg_write64(ORIGINY_AABB + mhartid * 0x100, origin.y);
-        reg_write64(ORIGINZ_AABB + mhartid * 0x100, origin.z);
+        reg_write64(ORIGINX_AABB + rtcoreid * 0x100, origin.x);
+        reg_write64(ORIGINY_AABB + rtcoreid * 0x100, origin.y);
+        reg_write64(ORIGINZ_AABB + rtcoreid * 0x100, origin.z);
 
-        reg_write64(DIRX_AABB + mhartid * 0x100, dir.x);
-        reg_write64(DIRY_AABB + mhartid * 0x100, dir.y);
-        reg_write64(DIRZ_AABB + mhartid * 0x100, dir.z);
+        reg_write64(DIRX_AABB + rtcoreid * 0x100, dir.x);
+        reg_write64(DIRY_AABB + rtcoreid * 0x100, dir.y);
+        reg_write64(DIRZ_AABB + rtcoreid * 0x100, dir.z);
 
-        reg_write64(MINX_AABB + mhartid * 0x100, current_node->bbox_min.x);
-        reg_write64(MINY_AABB + mhartid * 0x100, current_node->bbox_min.y);
-        reg_write64(MINZ_AABB + mhartid * 0x100, current_node->bbox_min.z);
+        reg_write64(MINX_AABB + rtcoreid * 0x100, current_node->bbox_min.x);
+        reg_write64(MINY_AABB + rtcoreid * 0x100, current_node->bbox_min.y);
+        reg_write64(MINZ_AABB + rtcoreid * 0x100, current_node->bbox_min.z);
 
-        reg_write64(MAXX_AABB + mhartid * 0x100, current_node->bbox_max.x);
-        reg_write64(MAXY_AABB + mhartid * 0x100, current_node->bbox_max.y);
-        reg_write64(MAXZ_AABB + mhartid * 0x100, current_node->bbox_max.z);
+        reg_write64(MAXX_AABB + rtcoreid * 0x100, current_node->bbox_max.x);
+        reg_write64(MAXY_AABB + rtcoreid * 0x100, current_node->bbox_max.y);
+        reg_write64(MAXZ_AABB + rtcoreid * 0x100, current_node->bbox_max.z);
 
-        uint8_t hit_local = reg_read8(HIT_AABB + mhartid * 0x100);
+        uint8_t hit_local = reg_read8(HIT_AABB + rtcoreid * 0x100);
         
         if (!hit_local)
             continue;
@@ -407,28 +406,28 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                 
                 // RayIntersect start
 
-                reg_write64(ORIGINX_INTERSECT + mhartid * 0x100, origin.x);
-                reg_write64(ORIGINY_INTERSECT + mhartid * 0x100, origin.y);
-                reg_write64(ORIGINZ_INTERSECT + mhartid * 0x100, origin.z);
+                reg_write64(ORIGINX_INTERSECT + rtcoreid * 0x100, origin.x);
+                reg_write64(ORIGINY_INTERSECT + rtcoreid * 0x100, origin.y);
+                reg_write64(ORIGINZ_INTERSECT + rtcoreid * 0x100, origin.z);
             
-                reg_write64(DIRX_INTERSECT + mhartid * 0x100, dir.x);
-                reg_write64(DIRY_INTERSECT + mhartid * 0x100, dir.y);
-                reg_write64(DIRZ_INTERSECT + mhartid * 0x100, dir.z);
+                reg_write64(DIRX_INTERSECT + rtcoreid * 0x100, dir.x);
+                reg_write64(DIRY_INTERSECT + rtcoreid * 0x100, dir.y);
+                reg_write64(DIRZ_INTERSECT + rtcoreid * 0x100, dir.z);
             
-                reg_write64(TRIV0X_INTERSECT + mhartid * 0x100, tri.v0.x);
-                reg_write64(TRIV0Y_INTERSECT + mhartid * 0x100, tri.v0.y);
-                reg_write64(TRIV0Z_INTERSECT + mhartid * 0x100, tri.v0.z);
+                reg_write64(TRIV0X_INTERSECT + rtcoreid * 0x100, tri.v0.x);
+                reg_write64(TRIV0Y_INTERSECT + rtcoreid * 0x100, tri.v0.y);
+                reg_write64(TRIV0Z_INTERSECT + rtcoreid * 0x100, tri.v0.z);
             
-                reg_write64(TRIV1X_INTERSECT + mhartid * 0x100, tri.v1.x);
-                reg_write64(TRIV1Y_INTERSECT + mhartid * 0x100, tri.v1.y);
-                reg_write64(TRIV1Z_INTERSECT + mhartid * 0x100, tri.v1.z);
+                reg_write64(TRIV1X_INTERSECT + rtcoreid * 0x100, tri.v1.x);
+                reg_write64(TRIV1Y_INTERSECT + rtcoreid * 0x100, tri.v1.y);
+                reg_write64(TRIV1Z_INTERSECT + rtcoreid * 0x100, tri.v1.z);
             
-                reg_write64(TRIV2X_INTERSECT + mhartid * 0x100, tri.v2.x);
-                reg_write64(TRIV2Y_INTERSECT + mhartid * 0x100, tri.v2.y);
-                reg_write64(TRIV2Z_INTERSECT + mhartid * 0x100, tri.v2.z);
+                reg_write64(TRIV2X_INTERSECT + rtcoreid * 0x100, tri.v2.x);
+                reg_write64(TRIV2Y_INTERSECT + rtcoreid * 0x100, tri.v2.y);
+                reg_write64(TRIV2Z_INTERSECT + rtcoreid * 0x100, tri.v2.z);
             
-                uint8_t hit_local = reg_read8(HIT_INTERSECT + mhartid * 0x100);
-                fixed t = reg_read64(TOUT_INTERSECT + mhartid * 0x100);
+                uint8_t hit_local = reg_read8(HIT_INTERSECT + rtcoreid * 0x100);
+                fixed t = reg_read64(TOUT_INTERSECT + rtcoreid * 0x100);
 
                 // RayIntersect end
 
@@ -454,11 +453,11 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
 
 int trace_ray(int light_count, Light* lights, int specular_k,
               Vec3 ray_origin, Vec3 ray_direction, Vec3 camera_pos,
-              Coefs* hit_coefs, Vec3* hit_point, Vec3* hit_normal, Color* ray_color, BVHNode* main_node) {
+              Coefs* hit_coefs, Vec3* hit_point, Vec3* hit_normal, Color* ray_color, BVHNode* main_node, size_t rtcoreid) {
     Triangle triangle_hit = TRI0;
 
     fixed t = TO_FIXED(0);
-    if (!traverse_bvh(ray_origin, ray_direction, main_node, &t, hit_point, hit_normal, &triangle_hit))
+    if (!traverse_bvh(ray_origin, ray_direction, main_node, &t, hit_point, hit_normal, &triangle_hit, rtcoreid))
         return 0;
 
     for (int i = 0; i < light_count; i++) {
@@ -472,7 +471,7 @@ int trace_ray(int light_count, Light* lights, int specular_k,
         Vec3 useless_hitnormal = VEC0;
         Triangle useless_triangle_hit = TRI0;
         
-        if (!traverse_bvh(*hit_point, light_direction, main_node, &t2, &useless_hitpoint, &useless_hitnormal, &useless_triangle_hit)) {
+        if (!traverse_bvh(*hit_point, light_direction, main_node, &t2, &useless_hitpoint, &useless_hitnormal, &useless_triangle_hit, rtcoreid)) {
             *ray_color = add_c(*ray_color, scale_c_by_fixed(triangle_hit.c, FIXED_MUL(fixed_abs(dot(*hit_normal, light_direction)), triangle_hit.k.d)));
             *ray_color = add_c(*ray_color, scale_c_by_fixed(light_color, fixed_pow(fixed_abs(dot(*hit_normal, normalize(add(light_direction, camera_direction)))), specular_k)));
         }
@@ -482,6 +481,8 @@ int trace_ray(int light_count, Light* lights, int specular_k,
 }
 
 void core0_main() {
+    reg_write8(B_T_DONE_IN, 0);
+
     // This core generates trianges, then fetches pixels
     Color image[HEIGHT][WIDTH];
 
@@ -525,6 +526,7 @@ void core0_main() {
     triangles[triangle_count++] = floor2;
 
     // Send triangles
+    printf("Will start sending triangles\n");
     for (int i = 0; i < triangle_count; i ++) {
         reg_write64(B_T_V0X_IN, triangles[i].v0.x);
         reg_write64(B_T_V0Y_IN, triangles[i].v0.y);
@@ -538,7 +540,7 @@ void core0_main() {
     }
 
     reg_write8(B_T_DONE_IN, 1);
-
+    printf("Triangles were sent\n");
 
     // Fetch pixels
     int pixel_received = 0;
@@ -562,7 +564,7 @@ void core0_main() {
     printf("Received whole image\n");
 }
 
-void rtcore_main() {
+void rtcore_main(size_t rtcoreid) {
     Vec3 camera = vec3(TO_FIXED(-5), TO_FIXED(0.01), TO_FIXED(4));
     fixed viewport_y0 = TO_FIXED(4);
     fixed viewport_z0 = TO_FIXED(8);
@@ -582,18 +584,18 @@ void rtcore_main() {
     int triangle_count = 0;
 
     while (triangle_count < max_tris) {
-        uint8_t valid = reg_read8(B_T_VALID_ALL + mhartid * 0x58);
-        uint8_t done = reg_read8(B_T_DONE_OUT + mhartid * 0x58);
+        uint8_t valid = reg_read8(B_T_VALID_ALL + rtcoreid * 0x58);
+        uint8_t done = reg_read8(B_T_DONE_OUT + rtcoreid * 0x58);
         if (valid) {
-            int64_t a = reg_read64(B_T_V0X_OUT + mhartid * 0x58);
-            int64_t b = reg_read64(B_T_V0Y_OUT + mhartid * 0x58);
-            int64_t c = reg_read64(B_T_V0Z_OUT + mhartid * 0x58);
-            int64_t d = reg_read64(B_T_V1X_OUT + mhartid * 0x58);
-            int64_t e = reg_read64(B_T_V1Y_OUT + mhartid * 0x58);
-            int64_t f = reg_read64(B_T_V1Z_OUT + mhartid * 0x58);
-            int64_t g = reg_read64(B_T_V2X_OUT + mhartid * 0x58);
-            int64_t h = reg_read64(B_T_V2Y_OUT + mhartid * 0x58);
-            int64_t i = reg_read64(B_T_V2Z_OUT + mhartid * 0x58);
+            int64_t a = reg_read64(B_T_V0X_OUT + rtcoreid * 0x58);
+            int64_t b = reg_read64(B_T_V0Y_OUT + rtcoreid * 0x58);
+            int64_t c = reg_read64(B_T_V0Z_OUT + rtcoreid * 0x58);
+            int64_t d = reg_read64(B_T_V1X_OUT + rtcoreid * 0x58);
+            int64_t e = reg_read64(B_T_V1Y_OUT + rtcoreid * 0x58);
+            int64_t f = reg_read64(B_T_V1Z_OUT + rtcoreid * 0x58);
+            int64_t g = reg_read64(B_T_V2X_OUT + rtcoreid * 0x58);
+            int64_t h = reg_read64(B_T_V2Y_OUT + rtcoreid * 0x58);
+            int64_t i = reg_read64(B_T_V2Z_OUT + rtcoreid * 0x58);
 
             if (triangle_count < 18) {
                 triangles[triangle_count] = (Triangle) {vec3(a, b, c), vec3(d, e, f),
@@ -604,9 +606,10 @@ void rtcore_main() {
             }
             triangle_count ++;
         }
-        if (done) 
+        if (!valid && done)
             break;
     }
+    printf("Core %d received all %d triangles\n", rtcoreid, triangle_count);
 
     // Finished fetching triangles
 
@@ -623,9 +626,8 @@ void rtcore_main() {
     BVHNode* main_node =  build_bvh(triangles, triangle_count, 0);
 
     // each core renders a part of the picture
-    int rtcore_id = mhartid - 1;
     int rtcore_count = n_cores - 1;
-    int y_begin = rtcore_id * HEIGHT / rtcore_count;
+    int y_begin = rtcoreid * HEIGHT / rtcore_count;
     int y_end = y_begin + HEIGHT / rtcore_count;
     for (int y = y_begin; y < y_end; y++) {
         for (int x = 0; x < WIDTH; x++) {
@@ -647,7 +649,7 @@ void rtcore_main() {
                 Color traced_ray_color = BLACK;
 
                 if (!trace_ray(light_count, lights, specular_k, current_origin, current_direction, camera,
-                &traced_hit_coefs, &traced_hit_point, &traced_hit_normal, &traced_ray_color, main_node))
+                &traced_hit_coefs, &traced_hit_point, &traced_hit_normal, &traced_ray_color, main_node, rtcoreid))
                     break;
 
                 current_origin = traced_hit_point;
@@ -660,7 +662,7 @@ void rtcore_main() {
 
             Color pixel = clip(total_ray_color);
             // Send pixel
-            reg_write64(FB_INPUT + mhartid * 0x10, pack_data(x, y, FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
+            reg_write64(FB_INPUT + rtcoreid * 0x8, pack_data(x, y, FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
             FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255)))));
         }
     }
@@ -671,7 +673,9 @@ void rtcore_main() {
 }
 
 int __main() {
-    mhartid = read_csr(mhartid);
+    size_t mhartid = read_csr(mhartid);
+
+    size_t rtcoreid = mhartid - 1;
 
     if (mhartid >= n_cores) while(1);
 
@@ -679,8 +683,10 @@ int __main() {
         core0_main();
         
     } else {
-        rtcore_main();
+        rtcore_main(rtcoreid);
     }
+
+    while(1);
 
     return 0;
 }
