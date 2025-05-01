@@ -9,8 +9,10 @@ class MyCustomHeteroConfig extends Config(
     chipyard.example.RayAABBsParams(address = 0x4000),
     chipyard.example.RayAABBsParams(address = 0x4100)
   )) ++
-  new chipyard.example.WithRayTriangle(0x5100) ++
-  new chipyard.example.WithRayTriangle(0x5000) ++
+  new chipyard.example.WithRayTriangles(Seq(
+    chipyard.example.RayTrianglesParams(address = 0x5000),
+    chipyard.example.RayTrianglesParams(address = 0x5100)
+  )) ++
   new freechips.rocketchip.rocket.WithNHugeCores(2) ++
   new boom.v3.common.WithNLargeBooms(1) ++
   new chipyard.config.WithSystemBusWidth(64) ++

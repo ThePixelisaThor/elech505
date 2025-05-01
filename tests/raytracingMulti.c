@@ -320,7 +320,7 @@ int64_t pack_data(uint16_t x, uint16_t y, uint8_t red, uint8_t green, uint8_t bl
     data |= (int64_t)red << 24;
     data |= (int64_t)green << 16;
     data |= (int64_t)blue << 8;
-    printf("Packed data\n");
+
     return data;
 }
 
@@ -376,26 +376,24 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
         BVHNode* current_node = stack[--top];
 
         // RayAABB start
-        printf("RayAABB start\n");
-        printf("%d\n", ORIGINX_AABB + rtcoreid * 0x100);
         reg_write64(ORIGINX_AABB + rtcoreid * 0x100, origin.x);
         reg_write64(ORIGINY_AABB + rtcoreid * 0x100, origin.y);
         reg_write64(ORIGINZ_AABB + rtcoreid * 0x100, origin.z);
-        printf("a\n");
+
         reg_write64(DIRX_AABB + rtcoreid * 0x100, dir.x);
         reg_write64(DIRY_AABB + rtcoreid * 0x100, dir.y);
         reg_write64(DIRZ_AABB + rtcoreid * 0x100, dir.z);
-        printf("b\n");
+
         reg_write64(MINX_AABB + rtcoreid * 0x100, current_node->bbox_min.x);
         reg_write64(MINY_AABB + rtcoreid * 0x100, current_node->bbox_min.y);
         reg_write64(MINZ_AABB + rtcoreid * 0x100, current_node->bbox_min.z);
-        printf("c\n");
+
         reg_write64(MAXX_AABB + rtcoreid * 0x100, current_node->bbox_max.x);
         reg_write64(MAXY_AABB + rtcoreid * 0x100, current_node->bbox_max.y);
         reg_write64(MAXZ_AABB + rtcoreid * 0x100, current_node->bbox_max.z);
 
         uint8_t hit_local = reg_read8(HIT_AABB + rtcoreid * 0x100);
-        printf("RayAABB end\n");
+
         if (!hit_local)
             continue;
 
@@ -407,7 +405,6 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                 Triangle tri = current_node->triangles[i];
                 
                 // RayIntersect start
-                printf("Before RI\n");
                 reg_write64(ORIGINX_INTERSECT + rtcoreid * 0x100, origin.x);
                 reg_write64(ORIGINY_INTERSECT + rtcoreid * 0x100, origin.y);
                 reg_write64(ORIGINZ_INTERSECT + rtcoreid * 0x100, origin.z);
@@ -430,7 +427,7 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
             
                 uint8_t hit_local = reg_read8(HIT_INTERSECT + rtcoreid * 0x100);
                 fixed t = reg_read64(TOUT_INTERSECT + rtcoreid * 0x100);
-                printf("RI end\n");
+
                 // RayIntersect end
 
                 if (hit_local && t > TO_FIXED(0.001f) && t < min_dist) {
@@ -653,7 +650,7 @@ void rtcore_main(size_t rtcoreid) {
                 if (!trace_ray(light_count, lights, specular_k, current_origin, current_direction, camera,
                 &traced_hit_coefs, &traced_hit_point, &traced_hit_normal, &traced_ray_color, main_node, rtcoreid))
                     break;
-                printf("Ray traced\n");
+
                 current_origin = traced_hit_point;
                 current_direction = reflect(current_direction, traced_hit_normal);
                 current_depth ++;
@@ -663,11 +660,9 @@ void rtcore_main(size_t rtcoreid) {
             }
 
             Color pixel = clip(total_ray_color);
-            printf("Pixel was generated from rtcore %d\n", rtcoreid);
             // Send pixel
-            //reg_write64(FB_INPUT + rtcoreid * 0x8, pack_data((uint16_t) x, (uint16_t) y, (uint8_t) FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
-            //(uint8_t) FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), (uint8_t) FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255)))));
-            printf("Register was written\n");
+            reg_write64(FB_INPUT + rtcoreid * 0x8, pack_data((uint16_t) x, (uint16_t) y, (uint8_t) FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
+            (uint8_t) FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), (uint8_t) FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255)))));
         }
     }
 
@@ -686,12 +681,9 @@ int __main() {
     if (mhartid == 0) {
         core0_main();
         
-    } else if (rtcoreid == 0) {
-        printf("%d\n", ORIGINX_AABB + rtcoreid * 0x100);
+    } else {
         rtcore_main(rtcoreid);
     }
-
-    while(1);
 
     return 0;
 }

@@ -47,7 +47,8 @@ class DigitalTop(implicit p: Parameters) extends ChipyardSystem
 
   // with chipyard.example.CanHavePeripheryRayAABB
   with chipyard.example.CanHavePeripheryRayAABBs
-  with chipyard.example.CanHavePeripheryRayTriangle
+  // with chipyard.example.CanHavePeripheryRayTriangle
+  with chipyard.example.CanHavePeripheryRayTriangles
   with chipyard.example.CanHavePeripheryBroadcaster
   with chipyard.example.CanHavePeripheryFrameBuffer
 {
