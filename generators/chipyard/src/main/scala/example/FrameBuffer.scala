@@ -80,9 +80,9 @@ class FrameBufferTL(params: FrameBufferParams, beatBytes: Int)(implicit p: Param
     val io = IO(new FrameBufferTopIO)
     withClockAndReset(clock, reset) {
         // input fifos
-        val q_inputs = Seq.fill(params.numOutputs)(Module(new Queue(UInt(params.width.W), 64)))
+        val q_inputs = Seq.fill(params.numOutputs)(Module(new Queue(UInt(params.width.W), 1600)))
         // output fifo
-        val q_output = Module(new Queue(UInt(params.width.W), 64))
+        val q_output = Module(new Queue(UInt(params.width.W), 1600))
 
         val output_valid = Reg(Bool())
 

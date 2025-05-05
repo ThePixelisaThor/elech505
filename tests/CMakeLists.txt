@@ -53,10 +53,12 @@ set(SPEC_FLAGS          -specs=${SPECS})
 set(LINKER_SCRIPT       "htif.ld")
 
 add_compile_options(-std=gnu99)
-add_compile_options(-O2 -Wall -Wextra)
+# add_compile_options(-O2 -Wall -Wextra)
+add_compile_options(-Wall -Wextra -Og)
 add_compile_options(-fno-common -fno-builtin-printf)
 add_compile_options(${ARCH_FLAGS})
 add_compile_options(${SPEC_FLAGS})
+add_compile_options(-fstack-protector-strong)
 
 add_link_options(-static)
 add_link_options(${SPEC_FLAGS})

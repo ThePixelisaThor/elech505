@@ -77,10 +77,10 @@
 #define DIRY_INTERSECT 0x5020
 #define DIRZ_INTERSECT 0x5028
 
-static size_t n_cores = 3;
+#define n_cores 3
 
-#define WIDTH 4
-#define HEIGHT 4
+#define WIDTH 40
+#define HEIGHT 40
 
 typedef int64_t fixed;
 #define SHIFT_BITS 18
@@ -365,25 +365,45 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                  fixed* hit_t, Vec3* hit_point, Vec3* hit_normal, Triangle* hit_triangle, size_t rtcoreid) {
 
     fixed min_dist = TO_FIXED(100000);
+    
+    /*
+    BVHNode** stack = malloc(sizeof(BVHNode*) * 512);
+    if (!stack) {
+        printf("Malloc failed for core %lu\n", rtcoreid);
+        while(1);
+    }*/
 
-    BVHNode** stack = malloc(sizeof(BVHNode*) * 64);
+    BVHNode* stack[512];
+
     int top = 0;
     stack[top++] = node;
 
     int hit = 0;
+                    
+    uint8_t hit_local = 1;
+    
+    reg_write64(ORIGINX_AABB + rtcoreid * 0x100, origin.x);
+    reg_write64(ORIGINY_AABB + rtcoreid * 0x100, origin.y);
+    reg_write64(ORIGINZ_AABB + rtcoreid * 0x100, origin.z);
+
+    reg_write64(DIRX_AABB + rtcoreid * 0x100, dir.x);
+    reg_write64(DIRY_AABB + rtcoreid * 0x100, dir.y);
+    reg_write64(DIRZ_AABB + rtcoreid * 0x100, dir.z);
+
+    reg_write64(ORIGINX_INTERSECT + rtcoreid * 0x100, origin.x);
+    reg_write64(ORIGINY_INTERSECT + rtcoreid * 0x100, origin.y);
+    reg_write64(ORIGINZ_INTERSECT + rtcoreid * 0x100, origin.z);
+
+    reg_write64(DIRX_INTERSECT + rtcoreid * 0x100, dir.x);
+    reg_write64(DIRY_INTERSECT + rtcoreid * 0x100, dir.y);
+    reg_write64(DIRZ_INTERSECT + rtcoreid * 0x100, dir.z);
 
     while (top > 0) {
         BVHNode* current_node = stack[--top];
 
         // RayAABB start
-        reg_write64(ORIGINX_AABB + rtcoreid * 0x100, origin.x);
-        reg_write64(ORIGINY_AABB + rtcoreid * 0x100, origin.y);
-        reg_write64(ORIGINZ_AABB + rtcoreid * 0x100, origin.z);
-
-        reg_write64(DIRX_AABB + rtcoreid * 0x100, dir.x);
-        reg_write64(DIRY_AABB + rtcoreid * 0x100, dir.y);
-        reg_write64(DIRZ_AABB + rtcoreid * 0x100, dir.z);
-
+        // printf("About to RA %d\n", rtcoreid);
+        
         reg_write64(MINX_AABB + rtcoreid * 0x100, current_node->bbox_min.x);
         reg_write64(MINY_AABB + rtcoreid * 0x100, current_node->bbox_min.y);
         reg_write64(MINZ_AABB + rtcoreid * 0x100, current_node->bbox_min.z);
@@ -392,8 +412,8 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
         reg_write64(MAXY_AABB + rtcoreid * 0x100, current_node->bbox_max.y);
         reg_write64(MAXZ_AABB + rtcoreid * 0x100, current_node->bbox_max.z);
 
-        uint8_t hit_local = reg_read8(HIT_AABB + rtcoreid * 0x100);
-
+        hit_local = reg_read8(HIT_AABB + rtcoreid * 0x100);
+        
         if (!hit_local)
             continue;
 
@@ -405,14 +425,8 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                 Triangle tri = current_node->triangles[i];
                 
                 // RayIntersect start
-                reg_write64(ORIGINX_INTERSECT + rtcoreid * 0x100, origin.x);
-                reg_write64(ORIGINY_INTERSECT + rtcoreid * 0x100, origin.y);
-                reg_write64(ORIGINZ_INTERSECT + rtcoreid * 0x100, origin.z);
-            
-                reg_write64(DIRX_INTERSECT + rtcoreid * 0x100, dir.x);
-                reg_write64(DIRY_INTERSECT + rtcoreid * 0x100, dir.y);
-                reg_write64(DIRZ_INTERSECT + rtcoreid * 0x100, dir.z);
-            
+                // printf("About to RI %d\n", rtcoreid);
+                
                 reg_write64(TRIV0X_INTERSECT + rtcoreid * 0x100, tri.v0.x);
                 reg_write64(TRIV0Y_INTERSECT + rtcoreid * 0x100, tri.v0.y);
                 reg_write64(TRIV0Z_INTERSECT + rtcoreid * 0x100, tri.v0.z);
@@ -424,8 +438,9 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                 reg_write64(TRIV2X_INTERSECT + rtcoreid * 0x100, tri.v2.x);
                 reg_write64(TRIV2Y_INTERSECT + rtcoreid * 0x100, tri.v2.y);
                 reg_write64(TRIV2Z_INTERSECT + rtcoreid * 0x100, tri.v2.z);
-            
-                uint8_t hit_local = reg_read8(HIT_INTERSECT + rtcoreid * 0x100);
+                
+
+                hit_local = reg_read8(HIT_INTERSECT + rtcoreid * 0x100);
                 fixed t = reg_read64(TOUT_INTERSECT + rtcoreid * 0x100);
 
                 // RayIntersect end
@@ -446,7 +461,7 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
         if (top > 64) printf("Stack overflow\n");
     }
 
-    free(stack);
+    // free(stack);
     return hit;
 }
 
@@ -483,7 +498,7 @@ void core0_main() {
     reg_write8(B_T_DONE_IN, 0);
 
     // This core generates trianges, then fetches pixels
-    Color image[HEIGHT][WIDTH];
+    // Color image[HEIGHT][WIDTH];
 
     int max_tris = 64;
     Triangle triangles[max_tris];
@@ -545,22 +560,48 @@ void core0_main() {
     int pixel_received = 0;
     int total_pixels = WIDTH * HEIGHT;
 
+    int64_t data;
+    uint16_t x;
+    uint16_t y;
+    uint8_t reds[HEIGHT][WIDTH];
+    uint8_t greens[HEIGHT][WIDTH];
+    uint8_t blues[HEIGHT][WIDTH];
+
+    uint8_t valid;
+    
     while (pixel_received < total_pixels) {
-        uint8_t valid = reg_read8(FB_OUTPUT_VALID);
+        valid = reg_read8(FB_OUTPUT_VALID);
         if (valid) {
             pixel_received++;
-            int64_t data = reg_read64(FB_OUTPUT);
-            uint16_t x = (data >> 48) & 0xFFFF;
-            uint16_t y = (data >> 32) & 0xFFFF;
-            uint8_t red = (data >> 24) & 0xFF;
-            uint8_t green = (data >> 16) & 0xFF;
-            uint8_t blue = (data >> 8) & 0xFF;
+            data = reg_read64(FB_OUTPUT);
+            x = (data >> 48) & 0xFFFF;
+            y = (data >> 32) & 0xFFFF;
 
-            printf("%d %d %d %d %d\n", x, y, red, green, blue);
+            if (x >= WIDTH || y >= HEIGHT) {
+                printf("Invalid pixel coords %d,%d (count=%d)\n", x, y, pixel_received);
+                continue;
+            }
+
+            reds[y][x] = (data >> 24) & 0xFF;
+            greens[y][x] = (data >> 16) & 0xFF;
+            blues[y][x] = (data >> 8) & 0xFF;
+
+            // printf("%d %d %d %d %d\n", x, y, red, green, blue);
+            if (pixel_received % 64 == 0)
+                printf("Pixel %d/%d received\n", pixel_received, WIDTH * HEIGHT);
         }
+        
     }
 
     printf("Received whole image\n");
+
+    for (int y = 0; y < HEIGHT; y ++) {
+        for (int x = 0; x < WIDTH; x ++) {
+            printf("%d %d %d ", reds[y][x], greens[y][x], blues[y][x]);
+        }
+        printf("\n");
+    }
+    
 }
 
 void rtcore_main(size_t rtcoreid) {
@@ -608,7 +649,7 @@ void rtcore_main(size_t rtcoreid) {
         if (!valid && done)
             break;
     }
-    printf("Core %d received all %d triangles\n", rtcoreid, triangle_count);
+    // printf("Core %lu received all %d triangles\n", rtcoreid, triangle_count);
 
     // Finished fetching triangles
 
@@ -661,14 +702,17 @@ void rtcore_main(size_t rtcoreid) {
 
             Color pixel = clip(total_ray_color);
             // Send pixel
+            // printf("About to write %d\n", rtcoreid);
             reg_write64(FB_INPUT + rtcoreid * 0x8, pack_data((uint16_t) x, (uint16_t) y, (uint8_t) FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
             (uint8_t) FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), (uint8_t) FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255)))));
         }
+        // printf("%d compelted\n", y);
     }
 
     free(lights);
-
+    
     while(1);
+
 }
 
 int __main() {

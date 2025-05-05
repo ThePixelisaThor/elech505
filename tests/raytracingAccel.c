@@ -329,23 +329,35 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
     fixed min_dist = TO_FIXED(100000);
 
     BVHNode** stack = malloc(sizeof(BVHNode*) * 64);
+    if (!stack) {
+        printf("Malloc failed for core %lu\n", rtcoreid);
+        while(1);
+    }
     int top = 0;
     stack[top++] = node;
 
     int hit = 0;
 
+    reg_write64(ORIGINX_AABB, origin.x);
+    reg_write64(ORIGINY_AABB, origin.y);
+    reg_write64(ORIGINZ_AABB, origin.z);
+
+    reg_write64(DIRX_AABB, dir.x);
+    reg_write64(DIRY_AABB, dir.y);
+    reg_write64(DIRZ_AABB, dir.z);
+
+    reg_write64(ORIGINX_INTERSECT, origin.x);
+    reg_write64(ORIGINY_INTERSECT, origin.y);
+    reg_write64(ORIGINZ_INTERSECT, origin.z);
+
+    reg_write64(DIRX_INTERSECT, dir.x);
+    reg_write64(DIRY_INTERSECT, dir.y);
+    reg_write64(DIRZ_INTERSECT, dir.z);
+
     while (top > 0) {
         BVHNode* current_node = stack[--top];
 
         // RayAABB start
-
-        reg_write64(ORIGINX_AABB, origin.x);
-        reg_write64(ORIGINY_AABB, origin.y);
-        reg_write64(ORIGINZ_AABB, origin.z);
-
-        reg_write64(DIRX_AABB, dir.x);
-        reg_write64(DIRY_AABB, dir.y);
-        reg_write64(DIRZ_AABB, dir.z);
 
         reg_write64(MINX_AABB, current_node->bbox_min.x);
         reg_write64(MINY_AABB, current_node->bbox_min.y);
@@ -354,7 +366,7 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
         reg_write64(MAXX_AABB, current_node->bbox_max.x);
         reg_write64(MAXY_AABB, current_node->bbox_max.y);
         reg_write64(MAXZ_AABB, current_node->bbox_max.z);
-
+        
         uint8_t hit_local = reg_read8(HIT_AABB);
         
         if (!hit_local)
@@ -369,14 +381,6 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                 
                 // RayIntersect start
 
-                reg_write64(ORIGINX_INTERSECT, origin.x);
-                reg_write64(ORIGINY_INTERSECT, origin.y);
-                reg_write64(ORIGINZ_INTERSECT, origin.z);
-            
-                reg_write64(DIRX_INTERSECT, dir.x);
-                reg_write64(DIRY_INTERSECT, dir.y);
-                reg_write64(DIRZ_INTERSECT, dir.z);
-            
                 reg_write64(TRIV0X_INTERSECT, tri.v0.x);
                 reg_write64(TRIV0Y_INTERSECT, tri.v0.y);
                 reg_write64(TRIV0Z_INTERSECT, tri.v0.z);
@@ -504,7 +508,7 @@ void core0_main() {
     
     BVHNode* main_node =  build_bvh(triangles, triangle_count, 0);
 
-    for (int y = 30; y < HEIGHT; y++) {
+    for (int y = 0; y < HEIGHT; y++) {
         for (int x = 0; x < WIDTH; x++) {
             fixed u = FIXED_SUB(viewport_y0, FIXED_MUL(viewport_size, FIXED_DIV(TO_FIXED(x), TO_FIXED(WIDTH))));
             fixed v = FIXED_SUB(viewport_z0, FIXED_MUL(viewport_size, FIXED_DIV(TO_FIXED(y), TO_FIXED(HEIGHT))));
@@ -537,10 +541,10 @@ void core0_main() {
 
             Color pixel = clip(total_ray_color);
             image[y][x] = pixel;
-            printf("%d %d %d ", FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
-                FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255))));
+            // printf("%d %d %d ", FROM_FIXED(FIXED_MUL(pixel.r, TO_FIXED(255))),
+            //    FROM_FIXED(FIXED_MUL(pixel.g, TO_FIXED(255))), FROM_FIXED(FIXED_MUL(pixel.b, TO_FIXED(255))));
         }
-        printf("\n");
+        printf("line\n");
     }
 
     // save_ppm("output.ppm", image);
