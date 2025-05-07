@@ -1,0 +1,76 @@
+#define FB_OUTPUT 0x7000
+#define FB_OUTPUT_VALID 0x7008
+#define FB_INPUT 0x7010 // + 0x8 for every core
+
+#define FB_OFFSET 0x8
+
+#define B_T_V0X_IN 0x6000
+#define B_T_V0Y_IN 0x6008 
+#define B_T_V0Z_IN 0x6010 
+#define B_T_V1X_IN 0x6018 
+#define B_T_V1Y_IN 0x6020 
+#define B_T_V1Z_IN 0x6028 
+#define B_T_V2X_IN 0x6030 
+#define B_T_V2Y_IN 0x6038 
+#define B_T_V2Z_IN 0x6040 
+#define B_T_DONE_IN 0x6048
+
+#define B_T_V0X_OUT 0x6050 // + 0x58 for every core
+#define B_T_V0Y_OUT 0x6058 
+#define B_T_V0Z_OUT 0x6060 
+#define B_T_V1X_OUT 0x6068 
+#define B_T_V1Y_OUT 0x6070 
+#define B_T_V1Z_OUT 0x6078 
+#define B_T_V2X_OUT 0x6080 
+#define B_T_V2Y_OUT 0x6088 
+#define B_T_V2Z_OUT 0x6090 
+#define B_T_DONE_OUT 0x6098
+#define B_T_VALID_ALL 0x60A0
+
+#define B_T_OFFSET 0x58
+
+#define MEMORY_ACCEL_OFFSET 0x100
+
+// RayAABB
+
+#define ORIGINX_AABB 0x4000
+#define ORIGINY_AABB 0x4008
+#define ORIGINZ_AABB 0x4010
+
+#define DIRX_AABB 0x4018
+#define DIRY_AABB 0x4020
+#define DIRZ_AABB 0x4028
+
+#define MINX_AABB 0x4030
+#define MINY_AABB 0x4038
+#define MINZ_AABB 0x4040
+
+#define MAXX_AABB 0x4048
+#define MAXY_AABB 0x4050
+#define MAXZ_AABB 0x4058
+
+#define HIT_AABB 0x4060
+
+// RayIntersect
+#define HIT_INTERSECT 0x5078
+#define TOUT_INTERSECT 0x5080
+
+#define TRIV0X_INTERSECT 0x5030
+#define TRIV0Y_INTERSECT 0x5038
+#define TRIV0Z_INTERSECT 0x5040
+
+#define TRIV1X_INTERSECT 0x5048
+#define TRIV1Y_INTERSECT 0x5050
+#define TRIV1Z_INTERSECT 0x5058
+
+#define TRIV2X_INTERSECT 0x5060
+#define TRIV2Y_INTERSECT 0x5068
+#define TRIV2Z_INTERSECT 0x5070
+
+#define ORIGINX_INTERSECT 0x5000
+#define ORIGINY_INTERSECT 0x5008
+#define ORIGINZ_INTERSECT 0x5010
+
+#define DIRX_INTERSECT 0x5018
+#define DIRY_INTERSECT 0x5020
+#define DIRZ_INTERSECT 0x5028

@@ -366,14 +366,14 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
 
     fixed min_dist = TO_FIXED(100000);
     
-    /*
+    
     BVHNode** stack = malloc(sizeof(BVHNode*) * 512);
-    if (!stack) {
+    if (stack == NULL) {
         printf("Malloc failed for core %lu\n", rtcoreid);
         while(1);
-    }*/
+    }
 
-    BVHNode* stack[512];
+    // BVHNode* stack[20];
 
     int top = 0;
     stack[top++] = node;
@@ -419,8 +419,9 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
 
         // RayAABB end
 
+        
         if (current_node->triangle_count > 0) {
-
+            /*
             for (int i = 0; i < current_node->triangle_count; i++) {
                 Triangle tri = current_node->triangles[i];
                 
@@ -454,14 +455,15 @@ int traverse_bvh(Vec3 origin, Vec3 dir, BVHNode* node,
                     *hit_triangle = tri;
                 }
             }
+            */
         } else {
             if (current_node->left) stack[top++] = current_node->left;
             if (current_node->right) stack[top++] = current_node->right;
         }
-        if (top > 64) printf("Stack overflow\n");
+        // if (top > 64) printf("Stack overflow\n");
     }
 
-    // free(stack);
+    free(stack);
     return hit;
 }
 

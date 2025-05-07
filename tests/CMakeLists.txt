@@ -54,7 +54,7 @@ set(LINKER_SCRIPT       "htif.ld")
 
 add_compile_options(-std=gnu99)
 # add_compile_options(-O2 -Wall -Wextra)
-add_compile_options(-Wall -Wextra -Og)
+add_compile_options(-Wall -Wextra -g)
 add_compile_options(-fno-common -fno-builtin-printf)
 add_compile_options(${ARCH_FLAGS})
 add_compile_options(${SPEC_FLAGS})
@@ -95,6 +95,8 @@ add_executable(raytracingAccel raytracingAccel.c)
 add_executable(AccelTests AccelTests.c)
 add_executable(BroadcasterTest BroadcasterTest.c)
 add_executable(raytracingMulti raytracingMulti.c)
+add_executable(mallocTester mallocTester.c)
+add_executable(raytracingMultiOptimized raytracingMultiOptimized.c)
 
 #################################
 # Disassembly
@@ -107,9 +109,9 @@ add_custom_target(dump ALL)
 function(add_dump_target target_name)
     add_custom_target(${target_name}-dump
         BYPRODUCTS ${CMAKE_BINARY_DIR}/${target_name}.dump
-        COMMAND ${CMAKE_OBJDUMP} -D $<TARGET_FILE:${target_name}> > ${CMAKE_BINARY_DIR}/${target_name}.dump
+        COMMAND ${CMAKE_OBJDUMP} -D -S $<TARGET_FILE:${target_name}> > ${CMAKE_BINARY_DIR}/${target_name}.dump
         DEPENDS ${target_name}
-        COMMENT "Generating disassembly for ${target_name}"
+        COMMENT "Generating disassembly with source for ${target_name}"
     )
     add_dependencies(${target_name}-dump ${target_name})
     add_dependencies(dump ${target_name}-dump)
